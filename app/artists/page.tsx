@@ -1,277 +1,258 @@
 'use client';
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import Link from 'next/link';
 import {
   FaSpotify,
   FaYoutube,
   FaInstagram,
   FaTwitter,
   FaTiktok,
-} from "react-icons/fa";
+  FaFacebook,
+  FaApple,
+  FaSoundcloud,
+  FaBandcamp,
+  FaGlobe,
+  FaSnapchat,
+  FaLinkedin,
+} from 'react-icons/fa';
+
+type SocialLink = {
+  id: string;
+  platform: string;
+  url: string;
+};
 
 type Artist = {
   id: string;
   name: string;
   slug: string;
   bio: string;
+  profession: string;
   image: string;
   country: string;
   status: string;
-  spotify_url?: string;
-  youtube_url?: string;
-  instagram_url?: string;
-  twitter_url?: string;
-  tiktok_url?: string;
+  artist_social_links?: SocialLink[];
+};
+
+const PLATFORM_INFO = {
+  spotify: { icon: FaSpotify, color: 'text-green-500', label: 'Spotify' },
+  youtube: { icon: FaYoutube, color: 'text-red-500', label: 'YouTube (Chaîne)' },
+  youtube_video: { icon: FaYoutube, color: 'text-red-500', label: 'YouTube (Vidéo)' },
+  instagram: { icon: FaInstagram, color: 'text-pink-500', label: 'Instagram' },
+  facebook: { icon: FaFacebook, color: 'text-blue-500', label: 'Facebook' },
+  twitter: { icon: FaTwitter, color: 'text-cyan-400', label: 'Twitter/X' },
+  tiktok: { icon: FaTiktok, color: 'text-white', label: 'TikTok' },
+  soundcloud: { icon: FaSoundcloud, color: 'text-orange-500', label: 'SoundCloud' },
+  bandcamp: { icon: FaBandcamp, color: 'text-cyan-400', label: 'Bandcamp' },
+  snapchat: { icon: FaSnapchat, color: 'text-yellow-400', label: 'Snapchat' },
+  applemusic: { icon: FaApple, color: 'text-pink-600', label: 'Apple Music' },
+  website: { icon: FaGlobe, color: 'text-cyan-400', label: 'Site Web' },
+  linkedin: { icon: FaLinkedin, color: 'text-blue-600', label: 'LinkedIn' },
 };
 
 export default function ArtistsPage() {
+  const supabase = createClient();
   const [artists, setArtists] = useState<Artist[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
   const [filteredArtists, setFilteredArtists] = useState<Artist[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const artistsPerPage = 9;
-
-  const [sortOption, setSortOption] = useState<"default" | "name" | "country">(
-    "default"
-  );
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchArtists();
   }, []);
 
   useEffect(() => {
-    applySearchAndSort();
-  }, [artists, searchTerm, sortOption]);
+    if (selectedCategory === 'all') {
+      setFilteredArtists(artists);
+    } else {
+      setFilteredArtists(artists.filter(a => a.profession === selectedCategory));
+    }
+  }, [selectedCategory, artists]);
 
   const fetchArtists = async () => {
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("artists")
-      .select("*")
-      .eq("status", "active");
-    setArtists(data || []);
-    setLoading(false);
-  };
-
-  const applySearchAndSort = () => {
-    let filtered = artists.filter(
-      (artist) =>
-        artist.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        artist.country?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    if (sortOption === "name") {
-      filtered = filtered.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortOption === "country") {
-      filtered = filtered.sort((a, b) =>
-        (a.country || "").localeCompare(b.country || "")
-      );
+    try {
+      const { data } = await supabase
+        .from('artists')
+        .select('*, artist_social_links(*)')
+        .eq('status', 'published')
+        .order('name');
+      setArtists(data || []);
+      setFilteredArtists(data || []);
+    } catch (err) {
+      console.error('Erreur:', err);
+    } finally {
+      setLoading(false);
     }
-
-    setFilteredArtists(filtered);
-    setCurrentPage(1);
   };
 
-  const indexOfLast = currentPage * artistsPerPage;
-  const indexOfFirst = indexOfLast - artistsPerPage;
-  const currentArtists = filteredArtists.slice(indexOfFirst, indexOfLast);
-
-  const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
+  const professions = [...new Set(artists.map(a => a.profession).filter(Boolean))];
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white pt-20">
+    <main className="relative z-10 min-h-screen text-white pt-20">
       {/* Hero Header */}
       <section className="container mx-auto px-6 py-20 text-center">
         <div className="max-w-3xl mx-auto">
           <div className="inline-block mb-6">
             <span className="text-cyan-400 text-sm font-bold tracking-widest uppercase border-2 border-cyan-400/50 px-4 py-2 bg-white/5 rounded-full">
-              Notre Communauté
+              Artistes
             </span>
           </div>
-
+          
           <h1 className="text-6xl md:text-7xl font-bold mb-6 text-white">
-            Découvrez nos
-            <br />
+            Nos<br/>
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-cyan-500">
               artistes
             </span>
           </h1>
-
+          
           <p className="text-xl text-white/60 mb-8">
-            {filteredArtists.length} artiste
-            {filteredArtists.length > 1 ? "s" : ""} en vitrine
+            Découvrez les talents de Big Factory
           </p>
-
+          
           <div className="w-20 h-1 bg-gradient-to-r from-cyan-400 to-cyan-500 mx-auto"></div>
         </div>
       </section>
 
-      {/* Search & Sort */}
-      <section className="container mx-auto px-6 py-16">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row gap-4 mb-12">
-          <input
-            type="text"
-            placeholder="Rechercher un artiste ou un pays..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="flex-1 bg-white/5 backdrop-blur-sm border border-white/10 text-white px-6 py-4 rounded-lg placeholder:text-white/40 focus:outline-none focus:border-cyan-500/50 transition-colors"
-          />
+      <div className="container mx-auto px-6 max-w-6xl">
 
-          <select
-            value={sortOption}
-            onChange={(e) => setSortOption(e.target.value as any)}
-            className="bg-white/5 backdrop-blur-sm border border-white/10 text-white px-6 py-4 rounded-lg focus:outline-none focus:border-cyan-500/50 transition-colors"
-          >
-            <option value="default">Tri par défaut</option>
-            <option value="name">Nom A-Z</option>
-            <option value="country">Pays A-Z</option>
-          </select>
-        </div>
-
-        {/* Artists Grid */}
-        {loading ? (
-          <div className="text-center py-24">
-            <div className="w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-white/60">Chargement des artistes...</p>
+        {/* FILTERS - AÉRÉS */}
+        {professions.length > 0 && (
+          <div className="mb-16 pb-12 border-b border-white/10">
+            <p className="text-white/40 text-sm font-medium mb-6 uppercase tracking-wider">Professions</p>
+            <div className="flex flex-wrap gap-4">
+              <button
+                onClick={() => setSelectedCategory('all')}
+                className={`px-6 py-3 rounded-lg font-medium transition-all duration-300 ${
+                  selectedCategory === 'all'
+                    ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-600/30'
+                    : 'bg-white/5 border border-white/10 text-white/70 hover:border-white/30 hover:text-white'
+                }`}
+              >
+                Tous les artistes
+              </button>
+              {professions.map(prof => (
+                <button
+                  key={prof}
+                  onClick={() => setSelectedCategory(prof!)}
+                  className={`px-6 py-3 rounded-lg font-medium transition-all duration-300 ${
+                    selectedCategory === prof
+                      ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-600/30'
+                      : 'bg-white/5 border border-white/10 text-white/70 hover:border-white/30 hover:text-white'
+                  }`}
+                >
+                  {prof}
+                </button>
+              ))}
+            </div>
           </div>
-        ) : currentArtists.length === 0 ? (
-          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-16 text-center">
-            <p className="text-white/60 text-lg">🎭 Aucun artiste trouvé</p>
+        )}
+
+        {/* LOADING STATE */}
+        {loading ? (
+          <div className="py-24 text-center">
+            <div className="w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-white/40 text-lg">Chargement des artistes...</p>
+          </div>
+        ) : filteredArtists.length === 0 ? (
+          <div className="py-24 text-center">
+            <p className="text-white/40 text-lg">Aucun artiste pour le moment</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {currentArtists.map((artist) => (
-              <Link
-                key={artist.id}
-                href={`/artists/${artist.slug}`}
-                className="group"
-              >
-                <article className="h-full flex flex-col bg-white/5 border border-white/10 hover:border-white/30 rounded-lg overflow-hidden transition-all duration-300 hover:bg-white/[0.08]">
-                  {/* Image */}
-                  <div className="relative aspect-square bg-white/5 overflow-hidden">
-                    <Image
-                      src={artist.image || "/placeholder.jpg"}
-                      alt={artist.name}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-
-                  {/* Content */}
-                  <div className="p-6 flex flex-col flex-1">
-                    <h3 className="text-lg font-bold mb-2 group-hover:text-cyan-400 transition-colors line-clamp-2">
-                      {artist.name}
-                    </h3>
-
-                    <p className="text-white/60 text-sm mb-4 line-clamp-1">
-                      🌍 {artist.country || "Non spécifié"}
-                    </p>
-
-                    <p className="text-white/70 text-sm line-clamp-3 flex-1 mb-4">
-                      {artist.bio || "Aucune description"}
-                    </p>
-
-                    {/* Social Icons */}
-                    {(artist.spotify_url ||
-                      artist.youtube_url ||
-                      artist.instagram_url ||
-                      artist.twitter_url ||
-                      artist.tiktok_url) && (
-                      <div className="flex gap-3 mb-4">
-                        {artist.spotify_url && (
-                          <a
-                            href={artist.spotify_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-2xl hover:text-cyan-400 transition-colors"
-                            title="Spotify"
-                          >
-                            <FaSpotify />
-                          </a>
-                        )}
-                        {artist.youtube_url && (
-                          <a
-                            href={artist.youtube_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-2xl hover:text-red-500 transition-colors"
-                            title="YouTube"
-                          >
-                            <FaYoutube />
-                          </a>
-                        )}
-                        {artist.instagram_url && (
-                          <a
-                            href={artist.instagram_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-2xl hover:text-pink-500 transition-colors"
-                            title="Instagram"
-                          >
-                            <FaInstagram />
-                          </a>
-                        )}
-                        {artist.twitter_url && (
-                          <a
-                            href={artist.twitter_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-2xl hover:text-blue-400 transition-colors"
-                            title="Twitter"
-                          >
-                            <FaTwitter />
-                          </a>
-                        )}
-                        {artist.tiktok_url && (
-                          <a
-                            href={artist.tiktok_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-2xl hover:text-black transition-colors"
-                            title="TikTok"
-                          >
-                            <FaTiktok />
-                          </a>
-                        )}
+          <>
+            {/* ARTISTES EN GRID AÉRÉ */}
+            <div className="space-y-8 mb-20">
+              {filteredArtists.map((artist) => (
+                <Link
+                  key={artist.id}
+                  href={`/artists/${artist.slug}`}
+                  className="group block"
+                >
+                  <article className="flex flex-col md:flex-row gap-8 p-8 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.05] transition-all duration-300 hover:border-cyan-500/30">
+                    
+                    {/* IMAGE - À GAUCHE SUR DESKTOP */}
+                    {artist.image && (
+                      <div className="flex-shrink-0 w-full md:w-80 h-48 md:h-64 relative rounded-lg overflow-hidden border border-white/10 flex items-center justify-center bg-white/5">
+                        <img
+                          src={artist.image}
+                          alt={artist.name}
+                          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                        />
                       </div>
                     )}
 
-                    <button className="w-full py-3 rounded-lg text-sm font-semibold bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white transition-colors">
-                      Voir le profil →
-                    </button>
-                  </div>
-                </article>
-              </Link>
-            ))}
-          </div>
-        )}
+                    {/* CONTENU - À DROITE SUR DESKTOP */}
+                    <div className={`flex flex-col justify-between ${artist.image ? 'md:flex-1' : 'w-full'}`}>
+                      
+                      {/* METADATA */}
+                      <div className="mb-4 flex flex-wrap items-center gap-3">
+                        {artist.profession && (
+                          <span className="inline-block bg-cyan-600/15 border border-cyan-500/30 text-cyan-400 text-xs font-semibold px-4 py-1.5 rounded-full">
+                            {artist.profession}
+                          </span>
+                        )}
+                      </div>
 
-        {/* Pagination */}
-        {filteredArtists.length > artistsPerPage && (
-          <div className="flex justify-center mt-12 gap-2">
-            {Array.from(
-              { length: Math.ceil(filteredArtists.length / artistsPerPage) },
-              (_, i) => i + 1
-            ).map((number) => (
-              <button
-                key={number}
-                onClick={() => paginate(number)}
-                className={`px-4 py-2 rounded-lg font-semibold ${
-                  currentPage === number
-                    ? "bg-cyan-500 text-black"
-                    : "bg-white/5 text-white hover:bg-cyan-500/30"
-                }`}
-              >
-                {number}
-              </button>
-            ))}
-          </div>
+                      {/* TITRE ET LOCALISATION */}
+                      <div className="mb-4">
+                        <div className="flex flex-col md:flex-row md:items-baseline md:gap-3 mb-2">
+                          <h2 className="text-2xl md:text-3xl font-bold group-hover:text-cyan-400 transition-colors duration-300 leading-snug">
+                            {artist.name}
+                          </h2>
+                          {artist.country && (
+                            <span className="text-white/40 text-xs font-light">
+                              📍 {artist.country}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {artist.bio && (
+                        <p className="text-white/60 text-base leading-relaxed mb-6 line-clamp-3">
+                          {artist.bio}
+                        </p>
+                      )}
+
+                      {/* SOCIAL LINKS */}
+                      {artist.artist_social_links && artist.artist_social_links.length > 0 && (
+                        <div className="flex gap-3 flex-wrap mb-6">
+                          {artist.artist_social_links.map(link => {
+                            const platform = link.platform as keyof typeof PLATFORM_INFO;
+                            const info = PLATFORM_INFO[platform];
+                            if (!info) return null;
+                            const Icon = info.icon;
+                            return (
+                              <a
+                                key={link.id}
+                                href={link.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`${info.color} hover:scale-125 transition-transform`}
+                                title={info.label}
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <Icon size={20} />
+                              </a>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* CTA */}
+                      <div>
+                        <span className="inline-flex items-center text-cyan-400 font-medium group-hover:text-cyan-300 transition-colors">
+                          Voir le profil
+                          <span className="ml-2 group-hover:translate-x-1 transition-transform">→</span>
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                </Link>
+              ))}
+            </div>
+          </>
         )}
-      </section>
+      </div>
     </main>
   );
 }

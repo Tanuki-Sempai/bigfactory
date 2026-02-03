@@ -242,6 +242,20 @@ export default function AdminDashboard() {
               </div>
             </Link>
 
+            {/* Collaborations */}
+            <Link href="/admin/collaborations" className="group">
+              <div className="h-full bg-white/5 backdrop-blur-sm border border-white/10 hover:border-white/30 hover:bg-white/[0.08] rounded-lg p-8 transition-all duration-300">
+                <div className="flex items-start justify-between mb-4">
+                  <div>
+                    <h3 className="text-lg font-bold text-white group-hover:text-cyan-400 transition-colors">Collaborations</h3>
+                    <p className="text-white/60 text-sm mt-1">Gérer les partenaires</p>
+                  </div>
+                  <span className="text-3xl group-hover:scale-110 transition-transform">🤝</span>
+                </div>
+                <p className="text-white/50 text-sm">Ajouter et gérer les collaborations</p>
+              </div>
+            </Link>
+
             {/* Événements */}
             <Link href="/admin/events" className="group">
               <div className="h-full bg-white/5 backdrop-blur-sm border border-white/10 hover:border-white/30 hover:bg-white/[0.08] rounded-lg p-8 transition-all duration-300">

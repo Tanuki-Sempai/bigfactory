@@ -130,14 +130,14 @@ export default function AdminProductsPage() {
 
   if (adminLoading || !isAdmin) {
     return (
-      <div className="relative z-10 min-h-screen text-white pt-20 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white pt-20 flex items-center justify-center">
         <div className="text-white/60">Chargement...</div>
       </div>
     );
   }
 
   return (
-    <main className="relative z-10 min-h-screen text-white pt-20">
+    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white pt-20">
       
       {/* Hero Header */}
       <section className="container mx-auto px-6 py-20 text-center">
@@ -168,7 +168,7 @@ export default function AdminProductsPage() {
         <div className="max-w-7xl mx-auto">
           
           {/* Back Link & Add Button */}
-          <div className="flex items-center justify-between mb-12">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-12">
             <Link
               href="/admin"
               className="inline-flex items-center text-cyan-400 hover:text-cyan-300 font-medium transition-colors group"
@@ -178,7 +178,7 @@ export default function AdminProductsPage() {
             </Link>
             <Link
               href="/admin/products/new"
-              className="bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105"
+              className="w-full sm:w-auto text-center bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105"
             >
               + Ajouter un produit
             </Link>
@@ -187,9 +187,8 @@ export default function AdminProductsPage() {
           {/* Filters Section */}
           <div className="mb-12 pb-12 border-b border-white/10">
             <p className="text-white/40 text-sm font-bold mb-6 uppercase tracking-wider">Filtres</p>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               
-              {/* Search */}
               <div>
                 <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Recherche</label>
                 <input
@@ -201,7 +200,6 @@ export default function AdminProductsPage() {
                 />
               </div>
 
-              {/* Entity */}
               <div>
                 <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Entité</label>
                 <select
@@ -215,7 +213,6 @@ export default function AdminProductsPage() {
                 </select>
               </div>
 
-              {/* Category */}
               <div>
                 <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Catégorie</label>
                 <select
@@ -230,7 +227,6 @@ export default function AdminProductsPage() {
                 </select>
               </div>
 
-              {/* Status */}
               <div>
                 <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Statut</label>
                 <select
@@ -246,7 +242,7 @@ export default function AdminProductsPage() {
             </div>
           </div>
 
-          {/* Products Table */}
+          {/* Products */}
           {loading ? (
             <div className="text-center py-24 text-white/60">Chargement des produits...</div>
           ) : filteredProducts.length === 0 ? (
@@ -260,55 +256,143 @@ export default function AdminProductsPage() {
               </Link>
             </div>
           ) : (
-            <div className="bg-white/5 border border-white/10 rounded-lg overflow-hidden">
-              <table className="w-full">
-                <thead className="bg-white/5 border-b border-white/10">
-                  <tr>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Produit</th>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Entité</th>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Catégorie</th>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Prix</th>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Stock</th>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Statut</th>
-                    <th className="px-6 py-4 text-right text-xs font-bold text-white/60 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10">
-                  {filteredProducts.map((product) => (
-                    <tr key={product.id} className="hover:bg-white/[0.03] transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-4">
-                          <div className="relative w-14 h-14 bg-white/10 rounded-lg overflow-hidden flex-shrink-0">
-                            {product.images[0] && (
-                              <Image
-                                src={product.images[0]}
-                                alt={product.name}
-                                fill
-                                className="object-cover"
-                              />
-                            )}
+            <>
+              {/* Desktop Table */}
+              <div className="hidden lg:block bg-white/5 border border-white/10 rounded-lg overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-white/5 border-b border-white/10">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Produit</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Entité</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Catégorie</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Prix</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Stock</th>
+                      <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Statut</th>
+                      <th className="px-6 py-4 text-right text-xs font-bold text-white/60 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {filteredProducts.map((product) => (
+                      <tr key={product.id} className="hover:bg-white/[0.03] transition-colors">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-4">
+                            <div className="relative w-14 h-14 bg-white/10 rounded-lg overflow-hidden flex-shrink-0">
+                              {product.images[0] && (
+                                <Image
+                                  src={product.images[0]}
+                                  alt={product.name}
+                                  fill
+                                  className="object-cover"
+                                />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-white truncate">{product.name}</p>
+                              <p className="text-xs text-white/40 truncate">{product.slug}</p>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <p className="font-semibold text-white truncate">{product.name}</p>
-                            <p className="text-xs text-white/40 truncate">{product.slug}</p>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-bold ${
+                            product.entity === 'corp'
+                              ? 'bg-cyan-600/20 border border-cyan-500/30 text-cyan-400'
+                              : 'bg-red-600/20 border border-red-500/30 text-red-400'
+                          }`}>
+                            {product.entity === 'corp' ? 'Corp' : 'Records'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-white/80 text-sm">{product.category}</td>
+                        <td className="px-6 py-4">
+                          <span className="font-bold text-cyan-400">{product.price.toFixed(2)}€</span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`font-semibold text-sm ${
+                            product.stock_quantity === 0
+                              ? 'text-red-400'
+                              : product.stock_quantity < 10
+                              ? 'text-orange-400'
+                              : 'text-green-400'
+                          }`}>
+                            {product.is_custom ? '∞' : product.stock_quantity}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <button
+                            onClick={() => toggleActive(product.id, product.is_active)}
+                            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
+                              product.is_active
+                                ? 'bg-green-600/20 border-green-500/30 text-green-400 hover:border-green-500/50'
+                                : 'bg-white/10 border-white/20 text-white/60 hover:border-white/30'
+                            }`}
+                          >
+                            {product.is_active ? '✓ Actif' : 'Inactif'}
+                          </button>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex justify-end gap-3">
+                            <Link
+                              href={`/admin/products/${product.id}/edit`}
+                              className="text-cyan-400 hover:text-cyan-300 transition-colors text-sm font-semibold"
+                            >
+                              ✏️ Modifier
+                            </Link>
+                            <button
+                              onClick={() => handleDelete(product.id, product.name)}
+                              className="text-red-400 hover:text-red-300 transition-colors text-sm font-semibold"
+                            >
+                              🗑️ Supprimer
+                            </button>
                           </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className="lg:hidden space-y-4">
+                {filteredProducts.map((product) => (
+                  <div key={product.id} className="bg-white/5 border border-white/10 rounded-lg p-6 hover:border-white/20 transition-colors">
+                    {/* Header with Image */}
+                    <div className="flex items-start gap-4 mb-4">
+                      <div className="relative w-20 h-20 bg-white/10 rounded-lg overflow-hidden flex-shrink-0">
+                        {product.images[0] && (
+                          <Image
+                            src={product.images[0]}
+                            alt={product.name}
+                            fill
+                            className="object-cover"
+                          />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-bold text-white mb-1">{product.name}</h3>
+                        <p className="text-xs text-white/40 mb-2">{product.slug}</p>
+                        <div className="flex flex-wrap gap-2">
+                          <span className={`inline-block px-2 py-1 rounded-full text-xs font-bold ${
+                            product.entity === 'corp'
+                              ? 'bg-cyan-600/20 border border-cyan-500/30 text-cyan-400'
+                              : 'bg-red-600/20 border border-red-500/30 text-red-400'
+                          }`}>
+                            {product.entity === 'corp' ? 'Corp' : 'Records'}
+                          </span>
+                          <span className="inline-block px-2 py-1 rounded-full text-xs bg-white/10 text-white/80">
+                            {product.category}
+                          </span>
                         </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-bold ${
-                          product.entity === 'corp'
-                            ? 'bg-cyan-600/20 border border-cyan-500/30 text-cyan-400'
-                            : 'bg-red-600/20 border border-red-500/30 text-red-400'
-                        }`}>
-                          {product.entity === 'corp' ? 'Corp' : 'Records'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-white/80 text-sm">{product.category}</td>
-                      <td className="px-6 py-4">
-                        <span className="font-bold text-cyan-400">{product.price.toFixed(2)}€</span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`font-semibold text-sm ${
+                      </div>
+                    </div>
+
+                    {/* Info Grid */}
+                    <div className="grid grid-cols-3 gap-3 mb-4 pb-4 border-b border-white/10">
+                      <div>
+                        <p className="text-xs text-white/50 mb-1">Prix</p>
+                        <p className="font-bold text-cyan-400">{product.price.toFixed(2)}€</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-white/50 mb-1">Stock</p>
+                        <p className={`font-semibold ${
                           product.stock_quantity === 0
                             ? 'text-red-400'
                             : product.stock_quantity < 10
@@ -316,41 +400,42 @@ export default function AdminProductsPage() {
                             : 'text-green-400'
                         }`}>
                           {product.is_custom ? '∞' : product.stock_quantity}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-white/50 mb-1">Statut</p>
                         <button
                           onClick={() => toggleActive(product.id, product.is_active)}
-                          className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
+                          className={`px-3 py-1 rounded-full text-xs font-bold transition-all border ${
                             product.is_active
-                              ? 'bg-green-600/20 border-green-500/30 text-green-400 hover:border-green-500/50'
-                              : 'bg-white/10 border-white/20 text-white/60 hover:border-white/30'
+                              ? 'bg-green-600/20 border-green-500/30 text-green-400'
+                              : 'bg-white/10 border-white/20 text-white/60'
                           }`}
                         >
-                          {product.is_active ? '✓ Actif' : 'Inactif'}
+                          {product.is_active ? '✓' : '✗'}
                         </button>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex justify-end gap-3">
-                          <Link
-                            href={`/admin/products/${product.id}/edit`}
-                            className="text-cyan-400 hover:text-cyan-300 transition-colors text-sm font-semibold"
-                          >
-                            ✏️ Modifier
-                          </Link>
-                          <button
-                            onClick={() => handleDelete(product.id, product.name)}
-                            className="text-red-400 hover:text-red-300 transition-colors text-sm font-semibold"
-                          >
-                            🗑️ Supprimer
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex gap-2">
+                      <Link
+                        href={`/admin/products/${product.id}/edit`}
+                        className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white text-center py-2 rounded-lg font-medium transition-colors text-sm"
+                      >
+                        ✏️ Modifier
+                      </Link>
+                      <button
+                        onClick={() => handleDelete(product.id, product.name)}
+                        className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-medium transition-colors text-sm"
+                      >
+                        🗑️ Supprimer
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
 
         </div>

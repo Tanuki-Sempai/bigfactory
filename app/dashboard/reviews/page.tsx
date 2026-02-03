@@ -5,123 +5,230 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
 
+type Order = {
+  id: string;
+  status: string;
+  total_amount: string;
+  created_at: string;
+};
+
+type OrderItem = {
+  id: string;
+  order_id: string;
+  product_id: number;
+  product_name: string;
+  quantity: number;
+  price: string;
+};
+
 type Review = {
   id: string;
   product_id: string;
-  product_name: string;
   rating: number;
   comment: string;
+  status: string;
   created_at: string;
-  status: 'pending' | 'approved' | 'rejected';
 };
 
-type Product = {
-  id: string;
-  name: string;
+type ProductReview = OrderItem & {
+  review?: Review;
+  hasReview: boolean;
 };
 
-export default function ReviewsPage() {
+export default function DashboardReviewsPage() {
   const router = useRouter();
   const supabase = createClient();
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
+
   const [user, setUser] = useState<any>(null);
-  const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    productId: '',
-    rating: 5,
-    comment: ''
-  });
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [orderItems, setOrderItems] = useState<Map<string, ProductReview[]>>(new Map());
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  
+  const [expandedProduct, setExpandedProduct] = useState<string | null>(null);
+  const [reviewForm, setReviewForm] = useState<{[key: string]: { rating: number; comment: string }}>({});
+  const [submitting, setSubmitting] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchData = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+    checkAuthAndFetch();
+  }, []);
+
+  const checkAuthAndFetch = async () => {
+    try {
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (!authUser) {
         router.push('/login');
         return;
       }
-      setUser(user);
 
-      const { data: reviewsData } = await supabase
-        .from('reviews')
-        .select('*')
-        .eq('user_id', user.id)
+      setUser(authUser);
+      await fetchOrdersAndReviews(authUser.id);
+    } catch (err) {
+      console.error('Erreur auth:', err);
+      setError('Erreur lors de la vérification');
+    }
+  };
+
+  const fetchOrdersAndReviews = async (userId: string) => {
+    setLoading(true);
+    try {
+      // Récupérer les commandes livrées
+      const { data: ordersData, error: ordersError } = await supabase
+        .from('orders')
+        .select('id, status, total_amount, created_at')
+        .eq('user_id', userId)
+        .eq('status', 'delivered')
         .order('created_at', { ascending: false });
 
-      setReviews(reviewsData || []);
+      if (ordersError) throw ordersError;
 
-      setProducts([
-        { id: 'prod_1', name: 'Produit 1' },
-        { id: 'prod_2', name: 'Produit 2' },
-        { id: 'prod_3', name: 'Produit 3' },
-      ]);
+      setOrders(ordersData || []);
 
+      // Récupérer les articles des commandes
+      if (ordersData && ordersData.length > 0) {
+        const orderIds = ordersData.map(o => o.id);
+        const { data: itemsData, error: itemsError } = await supabase
+          .from('order_items')
+          .select('id, order_id, product_id, product_name, quantity, price:products(price)')
+          .in('order_id', orderIds);
+
+        if (itemsError) throw itemsError;
+
+        // Récupérer les avis de l'utilisateur
+        const { data: reviewsData, error: reviewsError } = await supabase
+          .from('reviews')
+          .select('*')
+          .eq('user_id', userId);
+
+        if (reviewsError) throw reviewsError;
+
+        setReviews(reviewsData || []);
+
+        // Grouper les items par order_id et enrichir
+        const itemsByOrder = new Map<string, ProductReview[]>();
+        (itemsData || []).forEach((item: any) => {
+          const review = reviewsData?.find(r => r.product_id === String(item.product_id));
+          const enrichedItem = {
+            ...item,
+            review,
+            hasReview: !!review,
+          };
+
+          if (!itemsByOrder.has(item.order_id)) {
+            itemsByOrder.set(item.order_id, []);
+          }
+          itemsByOrder.get(item.order_id)!.push(enrichedItem);
+
+          // Pré-remplir le formulaire
+          setReviewForm(prev => ({
+            ...prev,
+            [item.id]: {
+              rating: review?.rating || 5,
+              comment: review?.comment || '',
+            }
+          }));
+        });
+
+        setOrderItems(itemsByOrder);
+      } else {
+        setOrderItems(new Map());
+      }
+    } catch (err) {
+      console.error('Erreur fetch:', err);
+      setError('Erreur lors du chargement des commandes');
+    } finally {
       setLoading(false);
-    };
-
-    fetchData();
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !formData.productId) return;
-
-    setSaving(true);
-    const selectedProduct = products.find(p => p.id === formData.productId);
-
-    const { error } = await supabase.from('reviews').insert({
-      user_id: user.id,
-      product_id: formData.productId,
-      product_name: selectedProduct?.name,
-      rating: formData.rating,
-      comment: formData.comment,
-      status: 'pending'
-    });
-
-    if (!error) {
-      setFormData({ productId: '', rating: 5, comment: '' });
-      setShowForm(false);
-      
-      const { data } = await supabase
-        .from('reviews')
-        .select('*')
-        .eq('user_id', user.id);
-      setReviews(data || []);
     }
-    setSaving(false);
+  };
+
+  const handleSubmitReview = async (item: ProductReview, e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    setSubmitting(item.id);
+    try {
+      const formData = reviewForm[item.id];
+
+      // Vérifier si un avis existe déjà
+      const { data: existingReview } = await supabase
+        .from('reviews')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('product_id', String(item.product_id))
+        .single();
+
+      if (existingReview) {
+        // Mettre à jour l'avis existant
+        const { error: updateError } = await supabase
+          .from('reviews')
+          .update({
+            rating: formData.rating,
+            comment: formData.comment,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', existingReview.id);
+
+        if (updateError) throw updateError;
+      } else {
+        // Créer un nouvel avis
+        const { error: insertError } = await supabase
+          .from('reviews')
+          .insert([{
+            user_id: user.id,
+            product_id: String(item.product_id),
+            product_name: item.product_name,
+            rating: formData.rating,
+            comment: formData.comment,
+            status: 'pending',
+          }]);
+
+        if (insertError) throw insertError;
+      }
+
+      // Rafraîchir et fermer
+      setExpandedProduct(null);
+      await fetchOrdersAndReviews(user.id);
+    } catch (err) {
+      console.error('Erreur submit review:', err);
+      setError('Erreur lors de l\'envoi de l\'avis');
+    } finally {
+      setSubmitting(null);
+    }
   };
 
   if (loading) {
     return (
-      <main className="relative z-10 min-h-screen text-white pt-20 flex items-center justify-center">
-        <div className="text-white/60">Chargement de vos avis...</div>
+      <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white pt-20 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-white/60">Chargement...</p>
+        </div>
       </main>
     );
   }
 
   return (
-    <main className="relative z-10 min-h-screen text-white pt-20">
+    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white pt-20">
       
       {/* Hero Header */}
       <section className="container mx-auto px-6 py-20 text-center">
         <div className="max-w-3xl mx-auto">
           <div className="inline-block mb-6">
             <span className="text-cyan-400 text-sm font-bold tracking-widest uppercase border-2 border-cyan-400/50 px-4 py-2 bg-white/5 rounded-full">
-              Avis clients
+              Mes avis
             </span>
           </div>
           
           <h1 className="text-6xl md:text-7xl font-bold mb-6 text-white">
-            Mes<br/>
+            Evaluez vos<br/>
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-cyan-500">
-              avis
+              produits
             </span>
           </h1>
           
           <p className="text-xl text-white/60 mb-8">
-            {reviews.length} avis publié{reviews.length > 1 ? 's' : ''}
+            {orders.length} commande{orders.length > 1 ? 's' : ''} livrée{orders.length > 1 ? 's' : ''}
           </p>
           
           <div className="w-20 h-1 bg-gradient-to-r from-cyan-400 to-cyan-500 mx-auto"></div>
@@ -141,152 +248,158 @@ export default function ReviewsPage() {
             <span className="ml-2">Retour au dashboard</span>
           </Link>
 
-          {/* Add Button */}
-          {!showForm && (
-            <button
-              onClick={() => setShowForm(true)}
-              className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 text-white px-8 py-4 rounded-lg font-semibold transition-all transform hover:scale-105 mb-12"
-            >
-              + Ajouter un avis
-            </button>
-          )}
-
-          {/* Add Review Form */}
-          {showForm && (
-            <div className="bg-white/5 border border-white/10 rounded-lg p-8 mb-12">
-              <h2 className="text-2xl font-bold mb-8">⭐ Donner un avis</h2>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                
-                <div>
-                  <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Produit *</label>
-                  <select
-                    value={formData.productId}
-                    onChange={(e) => setFormData({...formData, productId: e.target.value})}
-                    required
-                    className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg focus:outline-none focus:border-cyan-500/50 transition-colors"
-                  >
-                    <option value="">Sélectionner un produit</option>
-                    {products.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-4">Note *</label>
-                  <div className="flex gap-3">
-                    {[1, 2, 3, 4, 5].map(i => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setFormData({...formData, rating: i})}
-                        className={`text-5xl transition-all duration-200 transform hover:scale-110 ${
-                          i <= formData.rating 
-                            ? 'text-yellow-400' 
-                            : 'text-white/20 hover:text-white/40'
-                        }`}
-                      >
-                        ★
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-sm text-white/50 mt-3">{formData.rating} sur 5</p>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Votre avis *</label>
-                  <textarea
-                    value={formData.comment}
-                    onChange={(e) => setFormData({...formData, comment: e.target.value})}
-                    placeholder="Partagez votre expérience avec ce produit..."
-                    rows={6}
-                    required
-                    className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg focus:outline-none focus:border-cyan-500/50 transition-colors placeholder:text-white/20 resize-none"
-                  />
-                  <p className="text-xs text-white/40 mt-2">L'avis sera modéré avant d'être publié</p>
-                </div>
-
-                <div className="flex gap-3 pt-4">
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="flex-1 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 disabled:from-white/30 disabled:to-white/30 text-white px-6 py-3 rounded-lg font-semibold transition-all disabled:opacity-50"
-                  >
-                    {saving ? '⏳ Envoi...' : '✓ Envoyer l\'avis'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white px-6 py-3 rounded-lg font-semibold transition-colors"
-                  >
-                    Annuler
-                  </button>
-                </div>
-              </form>
+          {error && (
+            <div className="mb-6 bg-red-600/20 border border-red-500/30 text-red-400 p-4 rounded-lg text-sm">
+              {error}
             </div>
           )}
 
-          {/* Reviews List */}
-          {reviews.length === 0 && !showForm && (
-            <div className="bg-white/5 border border-white/10 rounded-lg p-16 text-center">
-              <p className="text-white/60 text-lg mb-6">Vous n'avez pas encore d'avis</p>
-              <p className="text-white/40 mb-8">Partagez votre expérience avec nos produits</p>
+          {orders.length === 0 ? (
+            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-16 text-center">
+              <p className="text-white/60 text-lg">📦 Aucune commande livrée</p>
+              <p className="text-white/40 text-sm mt-2">Vos commandes livrées apparaîtront ici</p>
             </div>
-          )}
-
-          {reviews.length > 0 && (
-            <div className="space-y-6">
-              {reviews.map(review => (
-                <div key={review.id} className="bg-white/5 border border-white/10 hover:border-white/30 rounded-lg p-8 transition-all duration-300 hover:bg-white/[0.08]">
-                  
-                  {/* Review Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <h3 className="text-xl font-bold mb-2">{review.product_name}</h3>
-                      
-                      {/* Rating Stars */}
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="flex gap-1">
-                          {[...Array(5)].map((_, i) => (
-                            <span 
-                              key={i} 
-                              className={`text-lg ${i < review.rating ? 'text-yellow-400' : 'text-white/20'}`}
-                            >
-                              ★
-                            </span>
-                          ))}
+          ) : (
+            <div className="space-y-4">
+              {orders.map(order => {
+                const items = orderItems.get(order.id) || [];
+                return (
+                  <div key={order.id} className="border border-white/10 rounded-lg overflow-hidden">
+                    
+                    {/* Order Header */}
+                    <div className="bg-white/5 hover:bg-white/10 transition-colors p-6 cursor-pointer">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <p className="text-sm text-white/60 mb-1">Commande du {new Date(order.created_at).toLocaleDateString('fr-FR')}</p>
+                          <p className="text-lg font-semibold text-white">
+                            {items.length} produit{items.length > 1 ? 's' : ''}
+                          </p>
                         </div>
-                        <span className="text-white/60 text-sm font-medium">{review.rating}/5</span>
+                        <div className="text-right">
+                          <p className="text-white/60 text-sm">Total</p>
+                          <p className="text-2xl font-bold text-cyan-400">{order.total_amount}€</p>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Status Badge */}
-                    <span className={`text-xs font-bold px-4 py-2 rounded-full border whitespace-nowrap ${
-                      review.status === 'approved' 
-                        ? 'bg-green-600/20 border-green-500/30 text-green-400' 
-                        : review.status === 'rejected' 
-                        ? 'bg-red-600/20 border-red-500/30 text-red-400' 
-                        : 'bg-yellow-600/20 border-yellow-500/30 text-yellow-400'
-                    }`}>
-                      {review.status === 'approved' ? '✓ Approuvé' : review.status === 'rejected' ? '✗ Rejeté' : '⏳ En attente'}
-                    </span>
+                    {/* Items List - Accordion */}
+                    <div className="divide-y divide-white/10">
+                      {items.map((item, idx) => (
+                        <div key={item.id}>
+                          {/* Item Header */}
+                          <button
+                            onClick={() => setExpandedProduct(expandedProduct === item.id ? null : item.id)}
+                            className="w-full bg-black hover:bg-white/[0.02] transition-colors p-6 text-left flex items-center justify-between group"
+                          >
+                            <div className="flex-1">
+                              <h3 className="text-base font-semibold text-white group-hover:text-cyan-400 transition-colors">
+                                {item.product_name}
+                              </h3>
+                              <p className="text-sm text-white/60 mt-1">Quantité: {item.quantity}</p>
+                            </div>
+
+                            <div className="flex items-center gap-4 ml-4">
+                              {item.hasReview && item.review ? (
+                                <div className="flex flex-col items-end gap-1">
+                                  <div className="flex items-center gap-0.5">
+                                    {[...Array(5)].map((_, i) => (
+                                      <span key={i} className={i < item.review!.rating ? 'text-yellow-400 text-sm' : 'text-white/20 text-sm'}>
+                                        ⭐
+                                      </span>
+                                    ))}
+                                  </div>
+                                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
+                                    item.review.status === 'approved'
+                                      ? 'bg-green-600/20 border-green-500/30 text-green-400'
+                                      : item.review.status === 'rejected'
+                                      ? 'bg-red-600/20 border-red-500/30 text-red-400'
+                                      : 'bg-orange-600/20 border-orange-500/30 text-orange-400'
+                                  }`}>
+                                    {item.review.status === 'approved' ? '✓' : item.review.status === 'rejected' ? '✗' : '⏳'}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-sm text-white/60">💬 Laisser un avis</span>
+                              )}
+
+                              <span className={`text-white/60 transition-transform ${expandedProduct === item.id ? 'rotate-180' : ''}`}>
+                                ▼
+                              </span>
+                            </div>
+                          </button>
+
+                          {/* Item Review Form - Expandable */}
+                          {expandedProduct === item.id && (
+                            <div className="bg-white/[0.02] border-t border-white/10 p-6 space-y-6">
+                              
+                              {/* Rating */}
+                              <div>
+                                <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-4">
+                                  Votre note
+                                </label>
+                                <div className="flex gap-2">
+                                  {[1, 2, 3, 4, 5].map(star => (
+                                    <button
+                                      key={star}
+                                      type="button"
+                                      onClick={() => setReviewForm(prev => ({
+                                        ...prev,
+                                        [item.id]: { ...prev[item.id], rating: star }
+                                      }))}
+                                      className="text-3xl transition-transform hover:scale-110"
+                                    >
+                                      <span className={star <= (reviewForm[item.id]?.rating || 5) ? 'text-yellow-400' : 'text-white/20'}>
+                                        ⭐
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* Comment */}
+                              <div>
+                                <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">
+                                  Votre commentaire (optionnel)
+                                </label>
+                                <textarea
+                                  value={reviewForm[item.id]?.comment || ''}
+                                  onChange={(e) => setReviewForm(prev => ({
+                                    ...prev,
+                                    [item.id]: { ...prev[item.id], comment: e.target.value }
+                                  }))}
+                                  placeholder="Partagez votre expérience..."
+                                  rows={4}
+                                  className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg placeholder:text-white/20 focus:outline-none focus:border-cyan-500/50 transition-colors resize-none text-sm"
+                                />
+                              </div>
+
+                              {/* Actions */}
+                              <div className="flex gap-3 pt-4 border-t border-white/10">
+                                <button 
+                                  type="button"
+                                  onClick={() => setExpandedProduct(null)} 
+                                  className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white px-4 py-2 rounded-lg font-semibold transition-colors text-sm"
+                                >
+                                  Fermer
+                                </button>
+                                <button 
+                                  type="button"
+                                  onClick={(e) => handleSubmitReview(item, e as any)} 
+                                  disabled={submitting === item.id}
+                                  className="flex-1 bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 disabled:from-white/30 disabled:to-white/30 text-white px-4 py-2 rounded-lg font-semibold transition-all disabled:opacity-50 text-sm"
+                                >
+                                  {submitting === item.id ? '⏳ Envoi…' : '✓ Publier mon avis'}
+                                </button>
+                              </div>
+
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
-
-                  {/* Review Comment */}
-                  <p className="text-white/70 leading-relaxed mb-4 bg-white/5 p-4 rounded-lg border border-white/10">
-                    {review.comment}
-                  </p>
-
-                  {/* Review Date */}
-                  <p className="text-xs text-white/40">
-                    {new Date(review.created_at).toLocaleDateString('fr-FR', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                    })}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

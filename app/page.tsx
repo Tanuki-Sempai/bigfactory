@@ -11,43 +11,67 @@ export default function Home() {
   const [hoveredSection, setHoveredSection] = useState<Section>(null);
   const [iconsHover, setIconsHover] = useState<Section | null>(null);
 
-  const SOCIALS: Record<Section, { icon: any; link: string; color: string }[]> = {
+  const SOCIALS: Record<string, { icon: any; link: string; color: string }[]> = {
     corp: [
-      { icon: FaInstagram, link: 'https://www.instagram.com/big.factory.corp/', color: 'text-pink-500' },
-      { icon: FaFacebookF, link: 'https://www.facebook.com/BigFactoryCorp', color: 'text-blue-600' },
-      { icon: FaTiktok, link: 'https://www.tiktok.com/@bigfactorycorp', color: 'text-black' },
+      { icon: FaInstagram, link: 'https://www.instagram.com/big.factory.corp/', color: 'hover:text-pink-500' },
+      { icon: FaFacebookF, link: 'https://www.facebook.com/BigFactoryCorp', color: 'hover:text-blue-600' },
+      { icon: FaTiktok, link: 'https://www.tiktok.com/@bigfactorycorp', color: 'hover:text-black' },
     ],
     records: [
-      { icon: FaInstagram, link: 'https://www.instagram.com/big_factory_records/', color: 'text-pink-500' },
-      { icon: FaFacebookF, link: 'https://www.facebook.com/BigFactoryRecords', color: 'text-blue-600' },
-      { icon: FaYoutube, link: 'https://www.youtube.com/@BigFactoryRecords', color: 'text-red-500' },
+      { icon: FaInstagram, link: 'https://www.instagram.com/big_factory_records/', color: 'hover:text-pink-500' },
+      { icon: FaFacebookF, link: 'https://www.facebook.com/BigFactoryRecords', color: 'hover:text-blue-600' },
+      { icon: FaYoutube, link: 'https://www.youtube.com/@BigFactoryRecords', color: 'hover:text-red-500' },
     ],
     shop: [
-      { icon: FaInstagram, link: 'https://www.instagram.com/bigfactorycustom/', color: 'text-pink-500' },
-      { icon: FaFacebookF, link: 'https://www.facebook.com/bigfactorycustom/', color: 'text-blue-600' },
+      { icon: FaInstagram, link: 'https://www.instagram.com/bigfactorycustom/', color: 'hover:text-pink-500' },
+      { icon: FaFacebookF, link: 'https://www.facebook.com/bigfactorycustom/', color: 'hover:text-blue-600' },
     ],
   };
 
-  const BACKGROUNDS: Record<Section, string> = {
+  const BACKGROUNDS: Record<string, string> = {
     corp: '/images/corp-background.png',
     records: '/images/records-background.png',
     shop: '/images/DSC_4002.jpg',
   };
 
-  const LOGOS: Record<Section, string> = {
+  const LOGOS: Record<string, string> = {
     corp: '/images/corp-logo.png',
     records: '/images/records-logo.png',
     shop: '/images/bfc-shop.png',
   };
 
-  const NAMES: Record<Section, { title: string; subtitle: string }> = {
-    corp: { title: 'BIG FACTORY CORP', subtitle: 'Développement • Events • Accompagnement' },
+  const NAMES: Record<string, { title: string; subtitle: string }> = {
+    corp: { title: 'BIG FACTORY CORP', subtitle: 'Developpement • Events • Accompagnement' },
     records: { title: 'BIG FACTORY RECORDS', subtitle: 'Production • Artistes • Placement' },
     shop: { title: 'BIG FACTORY CUSTOM', subtitle: 'Merch • Drops • Exclusifs' },
   };
 
   const isHovered = (section: Section) =>
     hoveredSection === section || iconsHover === section;
+
+  const getHoverClasses = (section: Section) => {
+    const base = 'mt-10 text-center transition-all duration-300';
+    if (isHovered(section)) {
+      return `${base} opacity-100 translate-y-0`;
+    }
+    return `${base} opacity-0 translate-y-4`;
+  };
+
+  const getTitleClasses = (section: Section) => {
+    const base = 'text-amber-100 text-xl md:text-2xl font-bold tracking-wider transition-all duration-300';
+    if (isHovered(section)) {
+      return `${base} scale-105 text-cyan-400 drop-shadow-[0_0_15px_rgba(34,211,238,0.6)]`;
+    }
+    return `${base} scale-100`;
+  };
+
+  const getSubtitleClasses = (section: Section) => {
+    const base = 'text-cyan-400 text-sm mt-2 font-medium transition-all duration-300';
+    if (isHovered(section)) {
+      return `${base} scale-105 drop-shadow-[0_0_10px_rgba(34,211,238,0.4)]`;
+    }
+    return `${base} scale-100`;
+  };
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-black flex items-center justify-center overflow-hidden relative">
@@ -66,10 +90,9 @@ export default function Home() {
         </div>
       )}
 
-      {/* 🔧 padding vertical mobile augmenté */}
-      <div className="relative z-10 flex flex-col md:flex-row gap-16 md:gap-24 items-center justify-center px-8 py-28 md:py-0">
+      <div className="relative z-10 flex flex-col md:flex-row gap-16 md:gap-24 items-center justify-center px-8 py-12 md:py-0 min-h-[80vh] md:min-h-screen">
 
-        {(Object.keys(NAMES) as Section[]).map((section, idx) => (
+        {(['corp', 'records', 'shop'] as const).map((section, idx) => (
           <div key={section} className="group relative flex flex-col items-center">
 
             {/* LOGO */}
@@ -80,9 +103,11 @@ export default function Home() {
               className="relative"
             >
               <div
-                className={`transition-transform duration-500 ease-out
-                  ${isHovered(section) ? 'scale-130' : 'scale-100'}
-                  ${hoveredSection && hoveredSection !== section ? 'opacity-50 scale-90' : 'opacity-100'}`}
+                className={`transition-transform duration-500 ease-out ${
+                  isHovered(section) ? 'scale-130' : 'scale-100'
+                } ${
+                  hoveredSection && hoveredSection !== section ? 'opacity-50 scale-90' : 'opacity-100'
+                }`}
               >
                 <div className="relative w-64 h-64 md:w-80 md:h-80">
                   <Image
@@ -96,41 +121,41 @@ export default function Home() {
               </div>
             </Link>
 
-            {/* RÉSEAUX SOCIAUX */}
+            {/* RESEAUX SOCIAUX */}
             <div
               onMouseEnter={() => setIconsHover(section)}
               onMouseLeave={() => setIconsHover(null)}
-              className={`flex gap-4 justify-center mt-6 transition-all duration-300
-                ${isHovered(section) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}
+              className={`flex gap-4 justify-center mt-6 transition-all duration-300 ${
+                isHovered(section) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+              }`}
             >
               {SOCIALS[section].map((s, i) => {
                 const Icon = s.icon;
                 return (
-                  <a key={i} href={s.link} target="_blank" rel="noopener noreferrer">
-                    <Icon className={`text-white/80 hover:${s.color} transition text-2xl`} />
+                  <a key={i} href={s.link} target="_blank" rel="noopener noreferrer" className={`text-white/80 transition duration-300 text-2xl ${s.color}`}>
+                    <Icon />
                   </a>
                 );
               })}
             </div>
 
-            {/* 🔧 TITRE + DESCRIPTION cliquables + plus bas */}
+            {/* TITRE + DESCRIPTION */}
             <Link
               href={`/${section}`}
               onMouseEnter={() => setHoveredSection(section)}
               onMouseLeave={() => setHoveredSection(null)}
-              className={`mt-10 text-center transition-all duration-300
-                ${isHovered(section) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
+              className={getHoverClasses(section as Section)}
             >
-              <p className="text-amber-100 text-xl md:text-2xl font-bold tracking-wider">
+              <p className={getTitleClasses(section as Section)}>
                 {NAMES[section].title}
               </p>
-              <p className="text-cyan-400 text-sm mt-2 font-medium">
+              <p className={getSubtitleClasses(section as Section)}>
                 {NAMES[section].subtitle}
               </p>
             </Link>
 
             {/* Ligne desktop */}
-            {idx < Object.keys(NAMES).length - 1 && (
+            {idx < 2 && (
               <div className="hidden md:block w-px h-64 bg-gradient-to-b from-transparent via-gray-700 to-transparent absolute right-[-120%] top-0" />
             )}
           </div>

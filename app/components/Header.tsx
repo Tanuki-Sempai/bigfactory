@@ -42,6 +42,7 @@ export default function Header() {
     { name: 'Shop', href: '/shop' },
     { name: 'Blog', href: '/blog' },
     { name: 'Events', href: '/events' },
+    { name: 'Collaborations', href: '/collaborations' },
     { name: 'Contact', href: '/contact' },
   ];
 

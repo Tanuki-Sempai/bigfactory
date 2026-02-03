@@ -5,9 +5,10 @@ import Link from 'next/link';
 
 type ContentBlock = {
   id: string;
-  type: 'text' | 'image' | 'link' | 'heading';
+  type: 'text' | 'image' | 'link' | 'heading' | 'gallery';
   content: string;
   linkUrl?: string;
+  galleryImages?: string[];
 };
 
 type BlogPost = {
@@ -187,6 +188,10 @@ export default async function BlogPostPage({ params }: Props) {
                   </a>
                 </div>
               );
+            } else if (block.type === 'gallery' && block.galleryImages && block.galleryImages.length > 0) {
+              return (
+                <GalleryBlock key={i} block={block} />
+              );
             }
           })}
         </div>
@@ -203,5 +208,96 @@ export default async function BlogPostPage({ params }: Props) {
         </footer>
       </article>
     </main>
+  );
+}
+
+// Gallery Block - Client Component pour interactivité
+function GalleryBlock({ block }: { block: ContentBlock }) {
+  'use client';
+  
+  const [currentIndex, setCurrentIndex] = require('react').useState(0);
+  const images = block.galleryImages || [];
+
+  if (images.length === 0) return null;
+
+  const handleNext = () => {
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+  };
+
+  const handlePrev = () => {
+    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  const handleThumbnailClick = (index: number) => {
+    setCurrentIndex(index);
+  };
+
+  return (
+    <div className="my-12">
+      <div className="relative rounded-xl overflow-hidden border border-white/10 bg-black">
+        {/* Image principale */}
+        <div className="relative w-full aspect-video">
+          <Image
+            src={images[currentIndex]}
+            alt={`Galerie image ${currentIndex + 1}`}
+            fill
+            className="object-cover"
+          />
+        </div>
+
+        {/* Navigation */}
+        {images.length > 1 && (
+          <>
+            {/* Flèches */}
+            <button
+              onClick={handlePrev}
+              className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 rounded-full transition-all z-10 group"
+              aria-label="Image précédente"
+            >
+              <span className="text-xl group-hover:-translate-x-0.5 transition-transform">←</span>
+            </button>
+            <button
+              onClick={handleNext}
+              className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 text-white p-3 rounded-full transition-all z-10 group"
+              aria-label="Image suivante"
+            >
+              <span className="text-xl group-hover:translate-x-0.5 transition-transform">→</span>
+            </button>
+
+            {/* Compteur */}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/70 text-white/90 px-4 py-2 rounded-full text-sm font-medium">
+              {currentIndex + 1} / {images.length}
+            </div>
+
+            {/* Miniatures */}
+            <div className="flex gap-2 p-3 bg-black/40 overflow-x-auto border-t border-white/10">
+              {images.map((img: string, idx: number) => (
+                <button
+                  key={idx}
+                  onClick={() => handleThumbnailClick(idx)}
+                  className={`relative w-14 h-14 rounded flex-shrink-0 border-2 transition-all overflow-hidden ${
+                    currentIndex === idx
+                      ? 'border-cyan-400 ring-2 ring-cyan-400/50'
+                      : 'border-white/20 hover:border-white/40'
+                  }`}
+                  aria-label={`Voir image ${idx + 1}`}
+                >
+                  <Image
+                    src={img}
+                    alt={`Thumbnail ${idx + 1}`}
+                    fill
+                    className="object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      <p className="text-white/50 text-sm mt-3">
+        {images.length} image{images.length > 1 ? 's' : ''}
+      </p>
+    </div>
   );
 }

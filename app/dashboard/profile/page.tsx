@@ -68,16 +68,30 @@ export default function ProfilePage() {
     setSaving(false);
   };
 
+  const handlePasswordReset = async () => {
+    if (!user?.email) return;
+    
+    const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    
+    if (!error) {
+      alert('✅ Un email de réinitialisation a été envoyé à votre adresse email. Vérifiez votre boîte de réception.');
+    } else {
+      alert('❌ Erreur lors de l\'envoi de l\'email. Veuillez réessayer.');
+    }
+  };
+
   if (loading) {
     return (
-      <main className="relative z-10 min-h-screen text-white pt-20 flex items-center justify-center">
+      <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white pt-20 flex items-center justify-center">
         <div className="text-white/60">Chargement de votre profil...</div>
       </main>
     );
   }
 
   return (
-    <main className="relative z-10 min-h-screen text-white pt-20">
+    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white pt-20">
       
       {/* Hero Header */}
       <section className="container mx-auto px-6 py-20 text-center">
@@ -231,7 +245,7 @@ export default function ProfilePage() {
             {/* Security Section */}
             <div className="bg-gradient-to-br from-orange-600/20 to-orange-800/20 border border-orange-500/30 rounded-lg p-8">
               <div className="flex items-center gap-3 mb-6">
-                <span className="text-2xl">🔐</span>
+                <span className="text-2xl">🔒</span>
                 <h2 className="text-2xl font-bold">Sécurité</h2>
               </div>
               
@@ -250,9 +264,15 @@ export default function ProfilePage() {
                   </p>
                 </div>
 
-                <button className="w-full bg-white/5 border border-white/10 hover:border-orange-500/50 text-white px-6 py-3 rounded-lg font-semibold transition-all">
+                <button
+                  onClick={handlePasswordReset}
+                  className="w-full bg-white/5 border border-white/10 hover:border-orange-500/50 hover:bg-white/10 text-white px-6 py-3 rounded-lg font-semibold transition-all"
+                >
                   🔐 Changer le mot de passe
                 </button>
+                <p className="text-xs text-white/40 text-center">
+                  Un email de réinitialisation sera envoyé à votre adresse
+                </p>
               </div>
             </div>
 

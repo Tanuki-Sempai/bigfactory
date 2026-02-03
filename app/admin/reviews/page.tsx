@@ -3,148 +3,165 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { useAdmin } from '@/lib/hooks/useAdmin';
 import Link from 'next/link';
 
-type Event = {
+type Review = {
   id: string;
-  title: string;
-  description: string;
-  date: string;
-  location: string;
-  image: string;
-  category: string;
-  capacity: number;
-  registered: number;
+  user_id: string;
+  product_id: string;
+  rating: number;
+  comment: string;
   status: string;
+  created_at: string;
+  product_name?: string;
+  user_email?: string;
 };
 
-export default function AdminEventsPage() {
+export default function AdminReviewsPage() {
   const router = useRouter();
-  const { isAdmin, loading: adminLoading } = useAdmin();
   const supabase = createClient();
 
-  const [events, setEvents] = useState<Event[]>([]);
-  const [filteredEvents, setFilteredEvents] = useState<Event[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [filteredReviews, setFilteredReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    date: '',
-    location: '',
-    image: '',
-    category: '',
-    capacity: 100,
-    status: 'published'
-  });
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    if (!adminLoading && !isAdmin) {
-      router.push('/dashboard');
-      return;
-    }
-    if (isAdmin) fetchEvents();
-  }, [isAdmin, adminLoading]);
+    checkAdminAndFetch();
+  }, []);
 
   useEffect(() => {
     applyFilters();
-  }, [events, statusFilter, searchTerm]);
+  }, [reviews, statusFilter, searchTerm]);
 
-  const fetchEvents = async () => {
+  const checkAdminAndFetch = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        router.push('/login');
+        return;
+      }
+
+      const { data: adminUser } = await supabase
+        .from('users')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      if (adminUser?.role !== 'admin') {
+        router.push('/dashboard');
+        return;
+      }
+
+      fetchReviews();
+    } catch (err) {
+      console.error('Erreur vérification admin:', err);
+      setError('Erreur lors de la vérification des permissions');
+    }
+  };
+
+  const fetchReviews = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from('events')
-      .select('*')
-      .order('date', { ascending: true });
-    setEvents(data || []);
-    setLoading(false);
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('reviews')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (fetchError) throw fetchError;
+
+      // Récupérer les emails des utilisateurs
+      if (data && data.length > 0) {
+        const userIds = [...new Set(data.map(r => r.user_id))];
+        const { data: usersData } = await supabase
+          .from('users')
+          .select('id, email')
+          .in('id', userIds);
+
+        const userMap = new Map(usersData?.map(u => [u.id, u.email]) || []);
+
+        const enrichedReviews = data.map(review => ({
+          ...review,
+          user_email: userMap.get(review.user_id) || 'Utilisateur inconnu'
+        }));
+
+        setReviews(enrichedReviews);
+      } else {
+        setReviews([]);
+      }
+    } catch (err) {
+      console.error('Erreur fetch reviews:', err);
+      setError('Erreur lors du chargement des avis');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const applyFilters = () => {
-    let filtered = [...events];
+    let filtered = [...reviews];
 
     if (statusFilter !== 'all') {
-      filtered = filtered.filter(e => e.status === statusFilter);
+      filtered = filtered.filter(r => r.status === statusFilter);
     }
 
     if (searchTerm) {
-      filtered = filtered.filter(e =>
-        e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        e.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        e.category?.toLowerCase().includes(searchTerm.toLowerCase())
+      filtered = filtered.filter(r =>
+        r.user_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        r.product_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        r.comment?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
-    setFilteredEvents(filtered);
+    setFilteredReviews(filtered);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setSaving(true);
-
+  const updateReviewStatus = async (id: string, status: string) => {
     try {
-      if (!formData.title.trim()) {
-        throw new Error('Le titre est requis');
-      }
-      if (!formData.date) {
-        throw new Error('La date est requise');
-      }
-      if (!formData.location.trim()) {
-        throw new Error('Le lieu est requis');
-      }
+      const { error: updateError } = await supabase
+        .from('reviews')
+        .update({ status })
+        .eq('id', id);
 
-      const { error } = await supabase.from('events').insert({
-        title: formData.title,
-        description: formData.description,
-        date: formData.date,
-        location: formData.location,
-        image: formData.image,
-        category: formData.category,
-        capacity: parseInt(formData.capacity.toString()),
-        registered: 0,
-        status: formData.status
-      });
+      if (updateError) throw updateError;
 
-      if (error) throw error;
-
-      setFormData({
-        title: '',
-        description: '',
-        date: '',
-        location: '',
-        image: '',
-        category: '',
-        capacity: 100,
-        status: 'published'
-      });
-      setShowForm(false);
-      fetchEvents();
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors de la création');
-    } finally {
-      setSaving(false);
+      fetchReviews();
+      if (selectedReview?.id === id) {
+        setSelectedReview({ ...selectedReview, status });
+      }
+    } catch (err) {
+      console.error('Erreur update:', err);
+      setError('Erreur lors de la mise à jour');
     }
   };
 
-  const deleteEvent = async (id: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer cet événement ?')) return;
-    await supabase.from('events').delete().eq('id', id);
-    fetchEvents();
+  const deleteReview = async (id: string) => {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cet avis ?')) return;
+
+    try {
+      const { error: deleteError } = await supabase
+        .from('reviews')
+        .delete()
+        .eq('id', id);
+
+      if (deleteError) throw deleteError;
+
+      setSelectedReview(null);
+      fetchReviews();
+    } catch (err) {
+      console.error('Erreur delete:', err);
+      setError('Erreur lors de la suppression');
+    }
   };
 
-  if (adminLoading || !isAdmin) {
+  if (loading) {
     return (
       <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white pt-20 flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-white/60">Vérification des permissions...</p>
+          <p className="text-white/60">Chargement...</p>
         </div>
       </main>
     );
@@ -163,14 +180,14 @@ export default function AdminEventsPage() {
           </div>
           
           <h1 className="text-6xl md:text-7xl font-bold mb-6 text-white">
-            Gestion des<br/>
+            Modération des<br/>
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-cyan-500">
-              événements
+              avis clients
             </span>
           </h1>
           
           <p className="text-xl text-white/60 mb-8">
-            {filteredEvents.length} événement{filteredEvents.length > 1 ? 's' : ''}
+            {filteredReviews.length} avis{filteredReviews.length > 1 ? 's' : ''}
           </p>
           
           <div className="w-20 h-1 bg-gradient-to-r from-cyan-400 to-cyan-500 mx-auto"></div>
@@ -190,15 +207,21 @@ export default function AdminEventsPage() {
             <span className="ml-2">Retour au dashboard</span>
           </Link>
 
+          {error && (
+            <div className="mb-6 bg-red-600/20 border border-red-500/30 text-red-400 p-4 rounded-lg text-sm">
+              {error}
+            </div>
+          )}
+
           {/* Filters Section */}
           <div className="mb-12 pb-12 border-b border-white/10">
             <p className="text-white/40 text-sm font-bold mb-6 uppercase tracking-wider">Filtres</p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Recherche</label>
                 <input
                   type="text"
-                  placeholder="Titre, lieu, catégorie..."
+                  placeholder="Email, produit, commentaire..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg placeholder:text-white/20 focus:outline-none focus:border-cyan-500/50 transition-colors"
@@ -213,193 +236,68 @@ export default function AdminEventsPage() {
                   className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg focus:outline-none focus:border-cyan-500/50 transition-colors"
                 >
                   <option value="all">Tous les statuts</option>
-                  <option value="published">Publié</option>
-                  <option value="draft">Brouillon</option>
+                  <option value="pending">En attente</option>
+                  <option value="approved">Approuvé</option>
+                  <option value="rejected">Rejeté</option>
                 </select>
-              </div>
-
-              <div className="flex items-end">
-                <button
-                  onClick={() => setShowForm(!showForm)}
-                  className="w-full bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-3 rounded-lg font-medium transition-all duration-300 shadow-lg hover:shadow-cyan-500/25"
-                >
-                  + Nouvel événement
-                </button>
               </div>
             </div>
           </div>
 
-          {/* Error Message */}
-          {error && (
-            <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-4 rounded-lg mb-6 flex items-start gap-3">
-              <div className="text-xl mt-0.5">⚠️</div>
-              <div>
-                <p className="font-medium">Erreur</p>
-                <p className="text-sm text-red-300/80">{error}</p>
-              </div>
-            </div>
-          )}
-
-          {/* Form */}
-          {showForm && (
-            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6 mb-12 hover:border-white/20 transition-colors duration-300">
-              <h2 className="text-xl font-bold mb-4">Créer un événement</h2>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Titre *</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.title}
-                      onChange={(e) => setFormData({...formData, title: e.target.value})}
-                      placeholder="Titre de l'événement"
-                      className="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-cyan-500 text-white px-4 py-2 rounded-lg placeholder:text-white/20 focus:outline-none focus:bg-white/10 transition-all duration-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Lieu *</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.location}
-                      onChange={(e) => setFormData({...formData, location: e.target.value})}
-                      placeholder="Lieu de l'événement"
-                      className="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-cyan-500 text-white px-4 py-2 rounded-lg placeholder:text-white/20 focus:outline-none focus:bg-white/10 transition-all duration-300"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Date et heure *</label>
-                    <input
-                      type="datetime-local"
-                      required
-                      value={formData.date}
-                      onChange={(e) => setFormData({...formData, date: e.target.value})}
-                      className="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-cyan-500 text-white px-4 py-2 rounded-lg focus:outline-none focus:bg-white/10 transition-all duration-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Catégorie</label>
-                    <input
-                      type="text"
-                      value={formData.category}
-                      onChange={(e) => setFormData({...formData, category: e.target.value})}
-                      placeholder="Concert, Festival, etc."
-                      className="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-cyan-500 text-white px-4 py-2 rounded-lg placeholder:text-white/20 focus:outline-none focus:bg-white/10 transition-all duration-300"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Capacité</label>
-                    <input
-                      type="number"
-                      value={formData.capacity}
-                      onChange={(e) => setFormData({...formData, capacity: parseInt(e.target.value)})}
-                      className="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-cyan-500 text-white px-4 py-2 rounded-lg focus:outline-none focus:bg-white/10 transition-all duration-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Image URL</label>
-                    <input
-                      type="url"
-                      value={formData.image}
-                      onChange={(e) => setFormData({...formData, image: e.target.value})}
-                      placeholder="https://..."
-                      className="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-cyan-500 text-white px-4 py-2 rounded-lg placeholder:text-white/20 focus:outline-none focus:bg-white/10 transition-all duration-300"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-white/40 uppercase tracking-wider font-bold mb-3">Description</label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({...formData, description: e.target.value})}
-                    placeholder="Description de l'événement"
-                    rows={4}
-                    className="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-cyan-500 text-white px-4 py-2 rounded-lg placeholder:text-white/20 focus:outline-none focus:bg-white/10 resize-none transition-all duration-300"
-                  />
-                </div>
-
-                <div className="flex gap-3">
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="flex-1 bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-300 disabled:opacity-50 shadow-lg hover:shadow-cyan-500/25"
-                  >
-                    {saving ? '⏳ Création...' : '✓ Créer'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="flex-1 bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg font-medium transition-colors"
-                  >
-                    Annuler
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* Events Table */}
-          {loading ? (
-            <div className="text-center py-24">
-              <div className="w-8 h-8 border-2 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mx-auto mb-4"></div>
-              <p className="text-white/60">Chargement des événements...</p>
-            </div>
-          ) : filteredEvents.length === 0 ? (
+          {/* Reviews Table */}
+          {filteredReviews.length === 0 ? (
             <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-16 text-center hover:border-white/20 transition-colors duration-300">
-              <p className="text-white/60 text-lg">📭 Aucun événement trouvé</p>
+              <p className="text-white/60 text-lg">💬 Aucun avis trouvé</p>
             </div>
           ) : (
             <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg overflow-hidden hover:border-white/20 transition-colors duration-300">
               <table className="w-full">
                 <thead className="bg-white/5 border-b border-white/10">
                   <tr>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Événement</th>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Lieu</th>
-                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Inscriptions</th>
+                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Produit</th>
+                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Utilisateur</th>
+                    <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Note</th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Statut</th>
                     <th className="px-6 py-4 text-left text-xs font-bold text-white/60 uppercase tracking-wider">Date</th>
                     <th className="px-6 py-4 text-right text-xs font-bold text-white/60 uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/10">
-                  {filteredEvents.map(event => (
-                    <tr key={event.id} className="hover:bg-white/[0.03] transition-colors">
+                  {filteredReviews.map(review => (
+                    <tr key={review.id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="px-6 py-4">
-                        <div className="font-semibold">{event.title}</div>
-                        {event.category && <div className="text-sm text-white/60">{event.category}</div>}
+                        <div className="font-semibold">{review.product_name || 'Produit inconnu'}</div>
                       </td>
                       <td className="px-6 py-4 text-sm text-white/80">
-                        📍 {event.location}
+                        {review.user_email}
                       </td>
-                      <td className="px-6 py-4 font-semibold text-cyan-400">
-                        {event.registered}/{event.capacity}
-                        {event.registered >= event.capacity && (
-                          <span className="text-red-400 text-xs font-bold ml-2">● Complet</span>
-                        )}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-1">
+                          {[...Array(5)].map((_, i) => (
+                            <span key={i} className={i < review.rating ? 'text-yellow-400' : 'text-white/20'}>
+                              ⭐
+                            </span>
+                          ))}
+                          <span className="ml-2 text-sm text-white/60">{review.rating}/5</span>
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         <span className={`inline-block text-xs font-bold px-3 py-1.5 rounded-full border ${
-                          event.status === 'published'
+                          review.status === 'approved'
                             ? 'bg-green-600/20 border-green-500/30 text-green-400'
-                            : 'bg-gray-600/20 border-gray-500/30 text-gray-400'
+                            : review.status === 'rejected'
+                            ? 'bg-red-600/20 border-red-500/30 text-red-400'
+                            : 'bg-orange-600/20 border-orange-500/30 text-orange-400'
                         }`}>
-                          {event.status === 'published' ? '✓ Publié' : 'Brouillon'}
+                          {review.status === 'approved' ? '✓ Approuvé' : review.status === 'rejected' ? '✗ Rejeté' : '⏳ En attente'}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm text-white/60">
-                        {new Date(event.date).toLocaleDateString('fr-FR')}
+                        {new Date(review.created_at).toLocaleDateString('fr-FR')}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <button
-                          onClick={() => setSelectedEvent(event)}
+                          onClick={() => setSelectedReview(review)}
                           className="text-cyan-400 hover:text-cyan-300 transition-colors text-sm font-semibold"
                         >
                           Voir détails →
@@ -414,126 +312,117 @@ export default function AdminEventsPage() {
         </div>
       </section>
 
-      {/* Event Details Sidebar */}
-      {selectedEvent && (
+      {/* Review Details Sidebar */}
+      {selectedReview && (
         <>
           <div 
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity"
-            onClick={() => setSelectedEvent(null)}
+            onClick={() => setSelectedReview(null)}
           />
           <div className="fixed inset-y-0 right-0 w-full md:w-[600px] bg-black border-l border-white/10 z-50 overflow-y-auto pt-20">
             
-            {/* Sidebar Header */}
             <div className="sticky top-20 bg-black border-b border-white/10 px-6 py-4 flex items-center justify-between z-10">
               <h2 className="text-lg font-bold flex items-center gap-2">
-                <span className="text-cyan-400">🎉</span>
-                {selectedEvent.title}
+                <span className="text-cyan-400">💬</span>
+                Avis client
               </h2>
               <button
-                onClick={() => setSelectedEvent(null)}
+                onClick={() => setSelectedReview(null)}
                 className="text-white/60 hover:text-white text-2xl transition-colors hover:bg-white/10 p-1 rounded-lg"
               >
                 ✕
               </button>
             </div>
 
-            {/* Sidebar Content */}
             <div className="p-6 space-y-4 pb-12">
               
-              {/* Status & Capacity */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors duration-300">
-                  <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-2">Statut</p>
-                  <span className={`inline-block text-xs font-bold px-3 py-1 rounded-full border ${
-                    selectedEvent.status === 'published'
-                      ? 'bg-green-600/20 border-green-500/30 text-green-400'
-                      : 'bg-gray-600/20 border-gray-500/30 text-gray-400'
-                  }`}>
-                    {selectedEvent.status === 'published' ? '✓ Publié' : 'Brouillon'}
-                  </span>
-                </div>
-                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors duration-300">
-                  <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-2">Capacité</p>
-                  <p className="text-2xl font-bold text-cyan-400">{selectedEvent.registered}/{selectedEvent.capacity}</p>
+              {/* Rating */}
+              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4">
+                <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-3">Note</p>
+                <div className="flex items-center gap-2">
+                  {[...Array(5)].map((_, i) => (
+                    <span key={i} className={`text-2xl ${i < selectedReview.rating ? 'text-yellow-400' : 'text-white/20'}`}>
+                      ⭐
+                    </span>
+                  ))}
+                  <span className="ml-2 text-xl font-bold text-white">{selectedReview.rating}/5</span>
                 </div>
               </div>
 
-              {/* Details */}
-              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors duration-300">
-                <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-3 flex items-center gap-2">
-                  <span>ℹ️</span>
-                  Détails
-                </p>
-                <div className="space-y-2">
+              {/* Product & User */}
+              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4">
+                <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-3">Informations</p>
+                <div className="space-y-2 text-sm">
                   <div>
-                    <p className="text-xs text-white/50 font-bold">Titre</p>
-                    <p className="text-sm text-white/80">{selectedEvent.title}</p>
+                    <p className="text-xs text-white/50 font-bold">Produit</p>
+                    <p className="text-white/80">{selectedReview.product_name || 'Produit inconnu'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-white/50 font-bold">Lieu</p>
-                    <p className="text-sm text-white/80">📍 {selectedEvent.location}</p>
+                    <p className="text-xs text-white/50 font-bold">Utilisateur</p>
+                    <p className="text-white/80">{selectedReview.user_email}</p>
                   </div>
-                  {selectedEvent.category && (
-                    <div>
-                      <p className="text-xs text-white/50 font-bold">Catégorie</p>
-                      <p className="text-sm text-white/80">{selectedEvent.category}</p>
-                    </div>
-                  )}
+                  <div>
+                    <p className="text-xs text-white/50 font-bold">Date</p>
+                    <p className="text-white/80">
+                      {new Date(selectedReview.created_at).toLocaleDateString('fr-FR', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      })}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              {/* Date & Time */}
-              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors duration-300">
-                <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-2 flex items-center gap-2">
-                  <span>📅</span>
-                  Date et heure
-                </p>
-                <p className="text-sm text-white/80">
-                  {new Date(selectedEvent.date).toLocaleDateString('fr-FR', {
-                    weekday: 'long',
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}
-                </p>
-              </div>
-
-              {/* Description */}
-              {selectedEvent.description && (
-                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors duration-300">
-                  <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-3 flex items-center gap-2">
-                    <span>📝</span>
-                    Description
-                  </p>
-                  <p className="text-sm text-white/80">{selectedEvent.description}</p>
+              {/* Comment */}
+              {selectedReview.comment && (
+                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4">
+                  <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-3">Commentaire</p>
+                  <p className="text-sm text-white/80 leading-relaxed">{selectedReview.comment}</p>
                 </div>
               )}
 
-              {/* Image */}
-              {selectedEvent.image && (
-                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors duration-300">
-                  <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-3 flex items-center gap-2">
-                    <span>🖼️</span>
-                    Image
-                  </p>
-                  <a href={selectedEvent.image} target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:text-cyan-300 text-sm font-mono break-all">
-                    {selectedEvent.image}
-                  </a>
-                </div>
-              )}
+              {/* Status */}
+              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-4">
+                <p className="text-xs text-white/50 uppercase tracking-wider font-bold mb-3">Statut actuel</p>
+                <span className={`inline-block text-xs font-bold px-3 py-1 rounded-full border ${
+                  selectedReview.status === 'approved'
+                    ? 'bg-green-600/20 border-green-500/30 text-green-400'
+                    : selectedReview.status === 'rejected'
+                    ? 'bg-red-600/20 border-red-500/30 text-red-400'
+                    : 'bg-orange-600/20 border-orange-500/30 text-orange-400'
+                }`}>
+                  {selectedReview.status === 'approved' ? '✓ Approuvé' : selectedReview.status === 'rejected' ? '✗ Rejeté' : '⏳ En attente'}
+                </span>
+              </div>
 
-              {/* Delete Button */}
-              <button
-                onClick={() => {
-                  deleteEvent(selectedEvent.id);
-                  setSelectedEvent(null);
-                }}
-                className="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-300 shadow-lg hover:shadow-red-500/25"
-              >
-                🗑️ Supprimer cet événement
-              </button>
+              {/* Actions */}
+              <div className="space-y-3">
+                {selectedReview.status !== 'approved' && (
+                  <button
+                    onClick={() => updateReviewStatus(selectedReview.id, 'approved')}
+                    className="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg font-medium transition-all duration-300 shadow-lg hover:shadow-green-500/25"
+                  >
+                    ✓ Approuver cet avis
+                  </button>
+                )}
+                
+                {selectedReview.status !== 'rejected' && (
+                  <button
+                    onClick={() => updateReviewStatus(selectedReview.id, 'rejected')}
+                    className="w-full bg-orange-600 hover:bg-orange-700 text-white px-4 py-3 rounded-lg font-medium transition-all duration-300 shadow-lg hover:shadow-orange-500/25"
+                  >
+                    ✗ Rejeter cet avis
+                  </button>
+                )}
+
+                <button
+                  onClick={() => deleteReview(selectedReview.id)}
+                  className="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-lg font-medium transition-all duration-300 shadow-lg hover:shadow-red-500/25"
+                >
+                  🗑️ Supprimer définitivement
+                </button>
+              </div>
 
             </div>
           </div>

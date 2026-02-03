@@ -92,7 +92,6 @@ export default function OrdersPage() {
 
   return (
     <main className="relative z-10 min-h-screen text-white pt-20">
-      
       {/* Hero Header */}
       <section className="container mx-auto px-6 py-20 text-center">
         <div className="max-w-3xl mx-auto">

@@ -11,6 +11,16 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'placehold.co',
       },
+      // Ajoute ceci pour accepter TOUTES les images HTTPS
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+      // Et aussi HTTP pour développement
+      {
+        protocol: 'http',
+        hostname: '**',
+      },
     ],
   },
 };

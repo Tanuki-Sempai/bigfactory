@@ -26,7 +26,7 @@ export default function Footer() {
 
     if (error) {
       console.error(error);
-      setMessage('Erreur lors de l’inscription.');
+      setMessage("Erreur lors de l'inscription.");
       return;
     }
 
@@ -37,12 +37,12 @@ export default function Footer() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, prenom }),
       });
-      setMessage('Merci pour votre inscription ! Un email de bienvenue vous a été envoyé.');
+      setMessage("Merci pour votre inscription ! Un email de bienvenue vous a ete envoye.");
       setEmail('');
       setPrenom('');
     } catch (err) {
       console.error(err);
-      setMessage('Inscription réussie, mais impossible d’envoyer l’email.');
+      setMessage("Inscription reussie, mais impossible d'envoyer l'email.");
     }
   };
 
@@ -55,7 +55,7 @@ export default function Footer() {
           <div>
             <h3 className="font-bold text-lg mb-4">Big Factory</h3>
             <p className="text-white/60 text-sm leading-relaxed">
-              Création, événementiel et production musicale. Donnons vie à vos projets artistiques.
+              Creation, evenementiel et production musicale. Donnons vie a vos projets artistiques.
             </p>
           </div>
 
@@ -67,30 +67,32 @@ export default function Footer() {
               <li><Link href="/records" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Big Factory Records</Link></li>
               <li><Link href="/shop" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Shop</Link></li>
               <li><Link href="/blog" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Blog</Link></li>
-              <li><Link href="/events" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Événements</Link></li>
+              <li><Link href="/events" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Evenements</Link></li>
+              <li><Link href="/collaborations" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Collaborations</Link></li>
             </ul>
           </div>
 
           {/* Legal */}
           <div>
-            <h3 className="font-bold text-lg mb-4">Légal</h3>
+            <h3 className="font-bold text-lg mb-4">Legal</h3>
             <ul className="space-y-2">
-              <li><Link href="/legal/privacy" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Confidentialité</Link></li>
+              <li><Link href="/legal/privacy" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Confidentialite</Link></li>
               <li><Link href="/legal/terms" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">CGV</Link></li>
-              <li><Link href="/legal/mentions" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Mentions légales</Link></li>
+              <li><Link href="/legal/mentions" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Mentions legales</Link></li>
+              <li><Link href="/contact" className="text-white/60 hover:text-cyan-400 transition-colors text-sm">Contact</Link></li>
             </ul>
           </div>
 
           {/* Newsletter */}
           <div>
             <h3 className="font-bold text-lg mb-4">Newsletter</h3>
-            <p className="text-white/60 text-sm mb-4">Restez informé de nos actualités</p>
+            <p className="text-white/60 text-sm mb-4">Restez informe de nos actualites</p>
             <form onSubmit={handleNewsletterSubmit} className="flex flex-col gap-2">
               <input
                 type="text"
                 value={prenom}
                 onChange={(e) => setPrenom(e.target.value)}
-                placeholder="Prénom"
+                placeholder="Prenom"
                 required
                 className="bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-400 transition-colors"
               />
@@ -123,7 +125,7 @@ export default function Footer() {
 
         {/* Bottom */}
         <div className="text-center text-white/40 text-sm">
-          <p>&copy; {new Date().getFullYear()} Made by Tanuki Sempaï | Big Factory. Tous droits réservés.</p>
+          <p>&copy; {new Date().getFullYear()} Made by Tanuki Sempai | Big Factory. Tous droits reserves.</p>
         </div>
       </div>
     </footer>
