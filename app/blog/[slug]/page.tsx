@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const supabase = createClient();
   const { data } = await supabase
-    .from<BlogPost>('blog_posts')
+    .from('blog_posts')
     .select('*')
     .eq('slug', slug)
     .eq('status', 'published')
@@ -49,7 +49,7 @@ export default async function BlogPostPage({ params }: Props) {
   const supabase = createClient();
   
   const { data } = await supabase
-    .from<BlogPost>('blog_posts')
+    .from('blog_posts')
     .select('*')
     .eq('slug', slug)
     .eq('status', 'published')
@@ -57,7 +57,7 @@ export default async function BlogPostPage({ params }: Props) {
 
   if(!data) {
     const { data: allData } = await supabase
-      .from<BlogPost>('blog_posts')
+      .from('blog_posts')
       .select('slug, status')
       .eq('slug', slug);
     
@@ -221,11 +221,11 @@ function GalleryBlock({ block }: { block: ContentBlock }) {
   if (images.length === 0) return null;
 
   const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % images.length);
+    setCurrentIndex((prev: number) => (prev + 1) % images.length);
   };
 
   const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+    setCurrentIndex((prev: number) => (prev - 1 + images.length) % images.length);
   };
 
   const handleThumbnailClick = (index: number) => {

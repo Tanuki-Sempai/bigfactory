@@ -3,9 +3,9 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/requireAdmin';
 
 export async function POST(req: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
-  await requireAdmin(supabase);
+  await requireAdmin();
 
   const body = await req.json();
 

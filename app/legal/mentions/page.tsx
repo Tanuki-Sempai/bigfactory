@@ -15,11 +15,11 @@ export default function MentionsPage() {
               <h2 className="text-2xl font-bold text-white mb-4">1. Informations de l'éditeur</h2>
               <div className="bg-white/5 border border-white/10 rounded-lg p-6 space-y-2">
                 <p><strong>Nom :</strong> Big Factory</p>
-                <p><strong>Type :</strong> Entreprise</p>
-                <p><strong>Adresse :</strong> [À remplir]</p>
-                <p><strong>Email :</strong> contact@bigfactory.com</p>
-                <p><strong>SIRET :</strong> [À remplir]</p>
-                <p><strong>Responsable publication :</strong> [À remplir]</p>
+                <p><strong>Type :</strong> Association</p>
+                <p><strong>Adresse :</strong>RDC 3 RUE FRANCIS PICABIA 75020 PARIS</p>
+                <p><strong>Email :</strong> bigfactory.corp@gmail.com</p>
+                <p><strong>SIRET :</strong>93829835300013</p>
+                <p><strong>Responsable publication :</strong>Tanuki Sempaï</p>
               </div>
             </section>
   

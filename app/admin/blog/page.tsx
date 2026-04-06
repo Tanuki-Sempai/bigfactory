@@ -111,7 +111,7 @@ export default function AdminBlogPage() {
     }
   };
 
-  const categories = [...new Set(posts.map(p => p.category).filter(Boolean))];
+  const categories = [...new Set(posts.map(p => p.category).filter((c): c is string => c !== null))];
 
   if (adminLoading || !isAdmin) {
     return (

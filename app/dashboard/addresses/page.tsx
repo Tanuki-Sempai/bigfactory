@@ -37,8 +37,20 @@ export default function AddressesPage() {
   const [user, setUser] = useState<any>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState({
-    type: 'shipping' as const,
+  const [formData, setFormData] = useState<{
+    type: 'shipping' | 'billing';
+    first_name: string;
+    last_name: string;
+    street: string;
+    street_complement: string;
+    postal_code: string;
+    city: string;
+    country: string;
+    country_code: string;
+    phone: string;
+    is_default: boolean;
+  }>({
+    type: 'shipping',
     first_name: '',
     last_name: '',
     street: '',
