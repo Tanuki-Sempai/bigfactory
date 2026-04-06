@@ -16,6 +16,8 @@ type FormData = {
   stock_quantity: number;
   is_custom: boolean;
   is_active: boolean;
+  is_digital: boolean;
+  digital_file_url: string;
   images: string[];
 };
 
@@ -39,6 +41,8 @@ export default function EditProductPage({ params }: Props) {
     stock_quantity: 0,
     is_custom: false,
     is_active: true,
+    is_digital: false,
+    digital_file_url: '',
     images: [],
   });
 
@@ -73,9 +77,11 @@ export default function EditProductPage({ params }: Props) {
         category: data.category,
         entity: data.entity,
         price: data.price,
-        stock_quantity: data.stock_quantity,
+        stock_quantity: data.stock_quantity ?? 0,
         is_custom: data.is_custom,
         is_active: data.is_active,
+        is_digital: data.is_digital ?? false,
+        digital_file_url: data.digital_file_url ?? '',
         images: data.images || [],
       });
     }
@@ -172,9 +178,11 @@ export default function EditProductPage({ params }: Props) {
         category: formData.category,
         entity: formData.entity,
         price: formData.price,
-        stock_quantity: formData.stock_quantity,
+        stock_quantity: formData.is_digital ? null : formData.stock_quantity,
         is_custom: formData.is_custom,
         is_active: formData.is_active,
+        is_digital: formData.is_digital,
+        digital_file_url: formData.is_digital ? formData.digital_file_url || null : null,
         images: formData.images,
       })
       .eq('id', productId);
@@ -332,20 +340,22 @@ export default function EditProductPage({ params }: Props) {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-bold text-white/60 uppercase tracking-wider mb-3">
-                  Stock
-                </label>
-                <input
-                  type="number"
-                  name="stock_quantity"
-                  value={formData.stock_quantity}
-                  onChange={handleInputChange}
-                  min="0"
-                  disabled={formData.is_custom}
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-500/50 transition-colors disabled:opacity-50"
-                />
-              </div>
+              {!formData.is_digital && (
+                <div>
+                  <label className="block text-sm font-bold text-white/60 uppercase tracking-wider mb-3">
+                    Stock
+                  </label>
+                  <input
+                    type="number"
+                    name="stock_quantity"
+                    value={formData.stock_quantity}
+                    onChange={handleInputChange}
+                    min="0"
+                    disabled={formData.is_custom}
+                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-500/50 transition-colors disabled:opacity-50"
+                  />
+                </div>
+              )}
             </div>
           </div>
 
@@ -413,7 +423,7 @@ export default function EditProductPage({ params }: Props) {
           {/* Options */}
           <div className="bg-white/5 border border-white/10 rounded-lg p-8">
             <h2 className="text-2xl font-bold mb-6">Options</h2>
-            
+
             <div className="space-y-4">
               <label className="flex items-center gap-3 cursor-pointer p-4 bg-white/5 border border-white/10 rounded-lg hover:bg-white/[0.08] transition-colors">
                 <input
@@ -442,6 +452,36 @@ export default function EditProductPage({ params }: Props) {
                   <p className="text-sm text-white/60">Visible sur le shop</p>
                 </div>
               </label>
+
+              <label className="flex items-center gap-3 cursor-pointer p-4 bg-white/5 border border-white/10 rounded-lg hover:bg-white/[0.08] transition-colors">
+                <input
+                  type="checkbox"
+                  name="is_digital"
+                  checked={formData.is_digital}
+                  onChange={handleInputChange}
+                  className="w-5 h-5 rounded accent-cyan-400"
+                />
+                <div>
+                  <p className="font-semibold">Produit digital</p>
+                  <p className="text-sm text-white/60">Fichier téléchargeable (MP3, ZIP...) — pas de stock</p>
+                </div>
+              </label>
+
+              {formData.is_digital && (
+                <div className="ml-12">
+                  <label className="block text-sm font-bold text-white/60 uppercase tracking-wider mb-3">
+                    URL du fichier (Cloudinary)
+                  </label>
+                  <input
+                    type="text"
+                    name="digital_file_url"
+                    value={formData.digital_file_url}
+                    onChange={handleInputChange}
+                    className="w-full bg-white/5 border border-cyan-500/30 rounded-lg px-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-cyan-500/50 transition-colors"
+                    placeholder="https://res.cloudinary.com/..."
+                  />
+                </div>
+              )}
             </div>
           </div>
 
