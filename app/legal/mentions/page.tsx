@@ -1,4 +1,6 @@
-function MentionsPage() {
+import Link from 'next/link';
+
+export default function MentionsPage() {
     return (
       <main className="min-h-screen bg-black text-white pt-20">
         <div className="container mx-auto px-6 py-12 max-w-3xl">
@@ -49,4 +51,4 @@ function MentionsPage() {
         </div>
       </main>
     );
-  }
+}
