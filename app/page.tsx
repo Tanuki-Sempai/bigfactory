@@ -29,15 +29,15 @@ export default function Home() {
   };
 
   const BACKGROUNDS: Record<string, string> = {
-    corp: '/images/corp-background.png',
-    records: '/images/records-background.png',
+    corp: 'https://res.cloudinary.com/ddwuwyrmw/image/upload/q_auto/f_auto/v1775491487/corp-background_ritzup.png',
+    records: 'https://res.cloudinary.com/ddwuwyrmw/image/upload/q_auto/f_auto/v1775491486/records-background_edtidk.png',
     shop: '/images/DSC_4002.jpg',
   };
 
   const LOGOS: Record<string, string> = {
-    corp: '/images/corp-logo.png',
-    records: '/images/records-logo.png',
-    shop: '/images/bfc-shop.png',
+    corp: 'https://res.cloudinary.com/ddwuwyrmw/image/upload/q_auto/f_auto/v1775491486/corp-logo_mc5ud7.png',
+    records: 'https://res.cloudinary.com/ddwuwyrmw/image/upload/q_auto/f_auto/v1775491486/records-logo_q7akdo.png',
+    shop: 'https://res.cloudinary.com/ddwuwyrmw/image/upload/q_auto/f_auto/v1775491486/bfc-shop_igmjhy.png',
   };
 
   const NAMES: Record<string, { title: string; subtitle: string }> = {
